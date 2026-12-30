@@ -58,5 +58,16 @@ test('preview uses the native newspaper, full article and Huddle episode, not st
   assert.match(frontpage,/className="newsroom-article digital-feature article-skin-national offseason-native-article"/);
   assert.match(frontpage,/article\.paragraphs/);
   assert.match(frontpage,/offseason-article-context-band/);
+  // Lead story appears once on the front page. Additional cards are only for other specials.
+  assert.match(frontpage,/editions\.some\(edition=>edition\.id!==lead\.id\)/);
+  assert.match(frontpage,/editions\.filter\(edition=>edition\.id!==lead\.id\)/);
+  assert.doesNotMatch(frontpage,/editions\.map\(e=>/);
+  // Offseason coverage links to its published season article and Huddle show, not W20 game media.
+  assert.match(app,/const featuredSpecial=retrospective\|\|portalSpecial/);
+  assert.match(app,/openArticle\(featuredSpecial\.id\)/);
+  assert.match(app,/openPodcast\('episode',featuredSpecial\.id\)/);
+  assert.match(app,/No season-ending feature published/);
+  assert.match(app,/No season-ending episode published/);
+  assert.doesNotMatch(app,/<span>NEWSROOM · WEEK \{data\.news\.week/);
   assert.doesNotMatch(frontpage,/game\.total/);
 });

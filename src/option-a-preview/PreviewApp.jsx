@@ -5263,6 +5263,10 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
   ];
   const peak=o.peakPassing;
   const td=(line.passTD||0)+(line.rushTD||0);
+  const seasonSpecials=publishedOffseasonMedia(data.state,data.season);
+  const retrospective=seasonSpecials.find(edition=>edition.type==='season-review')||null;
+  const portalSpecial=seasonSpecials.find(edition=>edition.type==='portal-entry')||null;
+  const featuredSpecial=retrospective||portalSpecial;
 
   return <div className="page offseason-page">
     <section className="offseason-hero-redesign">
@@ -5331,9 +5335,44 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
     <section className="offseason-section offseason-coverage">
       <div className="offseason-section-head"><div><span>SEASON COVERAGE</span><h2>How the season was told</h2></div><Newspaper/></div>
       <div className="offseason-coverage-grid">
-        <article><Newspaper/><span>NEWSROOM · WEEK {data.news.week || data.game.week}</span><strong>{data.news.headline}</strong><p>{data.news.dek}</p><button onClick={()=>openArticle(data.news?.article?.id || '')}>READ COVERAGE<ChevronRight/></button></article>
-        <article><Headphones/><span>THE HUDDLE · WEEK {data.game.week}</span><strong>{data.podcast.title}</strong><p>{data.podcast.summary}</p><button onClick={()=>openPodcast('episode')}>OPEN THE HUDDLE<ChevronRight/></button></article>
-        <article><BookOpen/><span>CAREER CHRONICLE</span><strong>Season {o.season || data.season} Archive</strong><p>{data.chronicle?.latestSeason?.entries?.length || 0} saved Chronicle entries are attached to the current season.</p><button onClick={()=>go('chronicle')}>OPEN CHRONICLE<ChevronRight/></button></article>
+        {featuredSpecial ? <article>
+          <Newspaper/>
+          <span>NEWSROOM · SEASON {featuredSpecial.season} · {featuredSpecial.type==='portal-entry'?'PORTAL SPECIAL':'SEASON REVIEW'}</span>
+          <strong>{featuredSpecial.article.headline}</strong>
+          <p>{featuredSpecial.article.dek}</p>
+          <button onClick={()=>openArticle(featuredSpecial.id)}>READ FULL ARTICLE<ChevronRight/></button>
+        </article> : <article>
+          <Newspaper/>
+          <span>NEWSROOM · SEASON {data.season}</span>
+          <strong>No season-ending feature published</strong>
+          <p>W20 is an offseason archive slot, not another game. Your previous weekly articles remain saved; publish a special in Offseason Coverage Studio to add this story.</p>
+          <button onClick={()=>go('offseason')}>OPEN COVERAGE STUDIO<ChevronRight/></button>
+        </article>}
+        {featuredSpecial ? <article>
+          <Headphones/>
+          <span>THE HUDDLE · SEASON {featuredSpecial.season} · OFFSEASON SPECIAL</span>
+          <strong>{featuredSpecial.podcast.title}</strong>
+          <p>{featuredSpecial.podcast.summary}</p>
+          <button onClick={()=>openPodcast('episode',featuredSpecial.id)}>OPEN OFFSEASON EPISODE<ChevronRight/></button>
+        </article> : <article>
+          <Headphones/>
+          <span>THE HUDDLE · SEASON {data.season}</span>
+          <strong>No season-ending episode published</strong>
+          <p>The weekly episode archive is intact. Publish your restored season special to make the offseason transcript and NotebookLM pack available in The Huddle.</p>
+          <button onClick={()=>go('offseason')}>OPEN COVERAGE STUDIO<ChevronRight/></button>
+        </article>}
+        <article>
+          <BookOpen/><span>CAREER CHRONICLE</span>
+          <strong>Season {o.season || data.season} Archive</strong>
+          <p>{data.chronicle?.latestSeason?.entries?.length || 0} saved Chronicle entries are attached to the current season.</p>
+          <button onClick={()=>go('chronicle')}>OPEN CHRONICLE<ChevronRight/></button>
+        </article>
+        {portalSpecial&&retrospective&&<article>
+          <Newspaper/><span>BREAKING NEWS · TRANSFER PORTAL</span>
+          <strong>{portalSpecial.article.headline}</strong>
+          <p>{portalSpecial.article.dek}</p>
+          <button onClick={()=>openArticle(portalSpecial.id)}>READ PORTAL ANNOUNCEMENT<ChevronRight/></button>
+        </article>}
       </div>
     </section>
 

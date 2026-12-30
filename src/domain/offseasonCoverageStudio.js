@@ -39,21 +39,17 @@ export const offseasonCoverageFacts = (state = {}, type = 'season-review', { por
   const games=list(state.gameLogs).filter((game)=>playerGame(game,season))
     .sort((a,b)=>num(a.week)-num(b.week));
   const final=games.at(-1)||null;
-  const savedSchedule=offseason.schedule;
-  const completedSemifinal=Boolean(
-    final && outcome(final)==='loss'
-    && (final.postseason?.stage==='semifinal'
-      || /semifinal/i.test(clean(final.weekLabel || final.postseason?.displayLabel))
-      || savedSchedule.completed.some((entry)=>num(entry.week)===num(final.week)
-        && entry.postseasonRound==='semifinal')),
-  );
-  // Require a credible final-season outcome. An early portal entry is not a
-  // reason to mark unplayed games as complete.
-  if (!offseason.seasonComplete && !completedSemifinal) {
+  if (!offseason.seasonComplete) {
     throw new Error('Finish and publish your season-ending game before generating an offseason special.');
   }
-  if (type==='portal-entry' && !portalConfirmed
-    && state.playerRecruiting?.transfer?.status!=='exploring') {
+  if (type==='portal-entry' && offseason.decision.complete) {
+    throw new Error('A final decision is already saved. Portal entry coverage is closed for this season.');
+  }
+  if (type==='portal-entry' && state.playerRecruiting?.transfer?.status==='exploring'
+      && offseason.decision.state!=='exploring') {
+    throw new Error('The open transfer board belongs to a different season.');
+  }
+  if (type==='portal-entry' && !portalConfirmed && offseason.decision.state!=='exploring') {
     throw new Error('Confirm that your player entered the transfer portal in the game before generating the announcement.');
   }
   const seasonLine=offseason.playerLine;

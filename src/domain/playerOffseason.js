@@ -104,7 +104,8 @@ const transferState = (state = {}, season = 1) => {
       latestDecision,
     };
   }
-  if (transfer.status === TRANSFER_STATUSES.EXPLORING) {
+  if (transfer.status === TRANSFER_STATUSES.EXPLORING
+      && (!transfer.openedSeason || Number(transfer.openedSeason) === season)) {
     return {
       state: 'exploring',
       complete: false,
@@ -154,8 +155,16 @@ export const buildPlayerOffseasonMode = (state = {}) => {
   const school = clean(state.player?.college || state.player?.school, 160) || 'Your program';
   const schedule = scheduleState(state, season);
   const transitions = normalizeCareerTransitions(state.careerTransitions);
-  const seasonComplete = Boolean(schedule.closed || transitions.graduationChecklist.finalSeasonComplete);
   const games = collegeAppearancesForSeason(state, season);
+  // A playoff exit can leave an unused championship placeholder on the schedule.
+  const last = games.at(-1);
+  const eliminated = last && clean(last.result).toUpperCase() === 'L'
+    && (last.postseason?.stage === 'semifinal'
+      || /semifinal/i.test(clean(last.weekLabel || last.postseason?.displayLabel))
+      || schedule.completed.some(entry => Number(entry.week) === Number(last.week)
+        && entry.postseasonRound === 'semifinal'))
+    && !schedule.completed.some(entry => Number(entry.week) > Number(last.week));
+  const seasonComplete = Boolean(schedule.closed || transitions.graduationChecklist.finalSeasonComplete || eliminated);
   const line = playerSeasonLine(games);
   const record = teamRecordForSeason(state, season);
   const peakPassing = highestPassingGame(games);

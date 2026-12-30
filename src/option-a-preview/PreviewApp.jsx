@@ -11,6 +11,7 @@ import stadium from '../assets/dynastyhq-football-stadium-bg.webp';
 import podcastCover from '../assets/gridiron-grind-cover.webp';
 import { derivePreviewData, useReadOnlyLiveCareer } from './useReadOnlyLiveCareer.js';
 import ScheduleExperience from './ScheduleExperience.jsx';
+import OffseasonDecisionDesk from './OffseasonDecisionDesk.jsx';
 import OffseasonCoverageStudio from './OffseasonCoverageStudio.jsx';
 import { OffseasonFrontPage, OffseasonFeatureArticle } from './OffseasonNativeNewsroom.jsx';
 import { publishedOffseasonMedia, offshoreArchiveEntry, offseasonPodcastView, offseasonSpecialLabel } from '../domain/offseasonMediaViews.js';
@@ -5267,6 +5268,15 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
   const retrospective=seasonSpecials.find(edition=>edition.type==='season-review')||null;
   const portalSpecial=seasonSpecials.find(edition=>edition.type==='portal-entry')||null;
   const featuredSpecial=retrospective||portalSpecial;
+  const studio=useRef(null);
+  if (!data.state || !o.decision) return <div className="page offseason-page">
+    <section className="offseason-section"><h2>Off-Season</h2>
+      <p>Connect your saved career to review the season and make a career decision.</p>
+      <button className="offseason-primary" onClick={()=>go('gamehub')}>BACK TO GAME HUB<ChevronRight/></button>
+    </section>
+  </div>;
+  const currentSeason=Number(data.season)===Number(data.state.currentSeason);
+  const showStudio=(type)=>studio.current?.open(type);
 
   return <div className="page offseason-page">
     <section className="offseason-hero-redesign">
@@ -5285,8 +5295,6 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
       <div className="offseason-hero-photo" style={{backgroundImage:`linear-gradient(90deg,rgba(0,24,18,.15),rgba(0,24,18,.02)),url(${visual.image})`,backgroundPosition:`${visual.position} 26%`}}/>
     </section>
 
-    <OffseasonCoverageStudio data={data} notify={notify} go={go}/>
-
     <section className="offseason-phase-rail">
       {phases.map(([num,label,state])=><div key={num} className={`offseason-phase is-${state}`}><span>{state==='done'?<Check/>:num}</span><div><small>{state==='done'?'COMPLETE':state==='current'?'NOW':'LATER'}</small><strong>{label}</strong></div></div>)}
     </section>
@@ -5294,7 +5302,9 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
     <section className="offseason-waiting">
       <div><CalendarDays/><span><small>{seasonComplete?'SEASON COMPLETE':'THE SEASON IS STILL LIVE'}</small><strong>{o.headline || (seasonComplete?'The offseason is ready.':'Offseason decisions stay locked until the schedule closes.')}</strong></span></div>
       <p>{seasonComplete ? (decision.detail || 'Your verified season is complete. Career decision and development data can now become the next chapter.') : (remaining ? `${remaining} scheduled game${remaining===1?'':'s'} remain before the real offseason flow opens.` : 'Keep processing the active season; DynastyHQ will not guess that the year is over.')}</p>
-      <button onClick={()=>go('gamehub')}>BACK TO GAME HUB<ChevronRight/></button>
+      {seasonComplete && currentSeason ? <button type="button" onClick={()=>document.getElementById('career-decision')?.scrollIntoView({block:'start'})}>
+        {decisionComplete?'VIEW DECISION':decision.state==='exploring'?'OPEN TRANSFER BOARD':'MAKE CAREER DECISION'}<ChevronRight/>
+      </button> : <button onClick={()=>go('gamehub')}>BACK TO GAME HUB<ChevronRight/></button>}
     </section>
 
     <section className="offseason-section offseason-review">
@@ -5310,15 +5320,11 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
       </div>
     </section>
 
-    <section className="offseason-section offseason-decision">
-      <div className="offseason-section-head"><div><span>02 · CAREER DECISION</span><h2>{decision.headline || 'Stay or write a new chapter?'}</h2></div><Archive/></div>
-      <p className="offseason-lead">{decision.detail || 'No offseason decision has been recorded yet.'}</p>
-      <div className="offseason-choice-grid">
-        <article><UserRound/><span>RETURN</span><strong>{o.school || data.player.school}</strong><p>{decision.state==='stay'?'Recorded as your next-season decision.':'Keep the current program chapter going.'}</p></article>
-        <article><Target/><span>TRANSFER PORTAL</span><strong>{decision.state==='transfer'?(decision.destination || 'NEW PROGRAM'):decision.state==='exploring'?'EXPLORING':'NOT SELECTED'}</strong><p>{decision.state==='transfer'?'A transfer destination is saved.':decision.state==='exploring'?'Your real transfer board is active.':'Portal decision has not been recorded.'}</p></article>
-      </div>
-      <button className="offseason-primary" onClick={()=>notify(seasonComplete?'Decision controls will reconnect to your existing transfer workflow during the action pass.':'Career decisions remain locked until the verified season closes.')}><Target/>DECISION WORKFLOW STATUS<ChevronRight/></button>
-    </section>
+    <OffseasonDecisionDesk key={'decision-'+data.season} data={data} notify={notify} Logo={Logo}
+      onAnnouncement={()=>showStudio('portal-entry')}/>
+
+    {currentSeason && <OffseasonCoverageStudio data={data} notify={notify} go={go}
+      key={'studio-'+data.season} studioRef={studio} openArticle={openArticle} openPodcast={openPodcast}/>}
 
     <section className="offseason-section offseason-development">
       <div className="offseason-section-head"><div><span>03 · OFFSEASON DEVELOPMENT</span><h2>Build the next version of your player</h2></div><Sparkles/></div>
@@ -5346,7 +5352,7 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
           <span>NEWSROOM · SEASON {data.season}</span>
           <strong>No season-ending feature published</strong>
           <p>W20 is an offseason archive slot, not another game. Your previous weekly articles remain saved; publish a special in Offseason Coverage Studio to add this story.</p>
-          <button onClick={()=>go('offseason')}>OPEN COVERAGE STUDIO<ChevronRight/></button>
+          {currentSeason && <button onClick={()=>showStudio('season-review')}>OPEN COVERAGE STUDIO<ChevronRight/></button>}
         </article>}
         {featuredSpecial ? <article>
           <Headphones/>
@@ -5359,7 +5365,7 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
           <span>THE HUDDLE · SEASON {data.season}</span>
           <strong>No season-ending episode published</strong>
           <p>The weekly episode archive is intact. Publish your restored season special to make the offseason transcript and NotebookLM pack available in The Huddle.</p>
-          <button onClick={()=>go('offseason')}>OPEN COVERAGE STUDIO<ChevronRight/></button>
+          {currentSeason && <button onClick={()=>showStudio('season-review')}>OPEN COVERAGE STUDIO<ChevronRight/></button>}
         </article>}
         <article>
           <BookOpen/><span>CAREER CHRONICLE</span>
@@ -5372,6 +5378,7 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
           <strong>{portalSpecial.article.headline}</strong>
           <p>{portalSpecial.article.dek}</p>
           <button onClick={()=>openArticle(portalSpecial.id)}>READ PORTAL ANNOUNCEMENT<ChevronRight/></button>
+          <button onClick={()=>openPodcast('episode',portalSpecial.id)}>OPEN PORTAL EPISODE<ChevronRight/></button>
         </article>}
       </div>
     </section>
@@ -5381,7 +5388,7 @@ function OffseasonPage({data,visual,go,openPodcast,openArticle,notify}){
       <div><button onClick={()=>go('career')}><UserRound/>REVIEW CAREER</button><button onClick={()=>go('chronicle')}><BookOpen/>VIEW SEASON ARCHIVE</button></div>
     </section>
 
-    <footer className="offseason-footer"><BookOpen/><p><strong>Read-only real career view.</strong> Season results, development, decisions, and media shown here are pulled from your saved DynastyHQ data without writing anything back.</p></footer>
+    <footer className="offseason-footer"><BookOpen/><p><strong>Connected to your career.</strong> Saving a decision or publishing coverage updates your career. Neither action advances the season.</p></footer>
   </div>;
 }
 

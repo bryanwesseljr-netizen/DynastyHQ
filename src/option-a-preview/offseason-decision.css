@@ -1,0 +1,41 @@
+.decision-desk, .offseason-studio {scroll-margin-top:105px}
+.decision-desk {--ink:#073e30;overflow-wrap:anywhere}
+.decision-desk .offseason-section-head span {font-size:10px}
+.decision-desk p {font-size:13px;line-height:1.45;margin:4px 0 0}
+.decision-desk strong {display:block;font-size:17px;line-height:1.2}
+.decision-banner,.decision-row,.decision-team,.decision-actions,.decision-note,.decision-offer {display:flex;align-items:center;gap:10px}
+.decision-banner,.decision-row {justify-content:space-between;flex-wrap:wrap}
+.decision-banner {padding:18px;background:linear-gradient(116deg,#052f24,#075c43);color:#fff;border-radius:6px;margin-top:14px}
+.decision-banner>div:first-child {flex:1 1 260px}
+.decision-banner strong {font:900 28px/1.15 var(--condensed);margin:4px 0}
+.decision-banner small {font-size:10px;font-weight:900;letter-spacing:1.3px;color:#ffda32}
+.decision-banner p {color:#e0eee6}
+.decision-actions {flex-wrap:wrap;gap:7px}
+.decision-desk button {display:inline-flex;justify-content:center;align-items:center;gap:4px;min-height:40px;padding:9px 13px;border:1px solid #b6cbc2;border-radius:5px;background:white;color:var(--ink);font-size:11px;font-weight:900;letter-spacing:.25px;text-transform:uppercase;cursor:pointer}
+.decision-desk button.accent {background:#ffdb32;border-color:#ffdb32;color:#132219}
+.decision-desk button.primary {color:white;background:#075c43;border-color:#075c43}
+.decision-desk button:disabled {opacity:.6;cursor:default}
+.decision-desk button:hover:enabled {filter:brightness(.94)}
+.decision-desk :focus-visible {outline:3px solid #1383cb;outline-offset:2px}
+.decision-row {padding:12px 0;border-bottom:1px solid #d1d4cd}
+.decision-row b {font-size:12px;font-weight:900;text-transform:uppercase;color:var(--ink)}
+.decision-team {flex:1 1 235px;min-width:0}
+.decision-team>div:last-child {min-width:0}
+.decision-team img,.decision-team>span:first-child {width:40px;height:40px;object-fit:contain;flex:none}
+.decision-desk form {margin-top:12px;background:#fff;border:1px solid #a8c9b9;padding:16px;border-radius:6px;scroll-margin:110px 0}
+.decision-fields {display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;margin:12px 0}
+.decision-desk label {font-size:12px;color:var(--ink);font-weight:750;min-width:0}
+.decision-fields input {display:block;width:100%;min-height:42px;border:1px solid #aebeb6;border-radius:4px;padding:8px;background:#fbfcfa;color:#15251e;font:inherit;font-size:16px;margin-top:4px;box-sizing:border-box}
+.decision-offer input {width:18px;height:18px;accent-color:#075c43}
+.decision-desk form .decision-actions {margin-top:14px}
+.decision-desk p.decision-error {color:#a32013;margin-top:12px}
+.decision-desk p.decision-note {font-size:11px;margin-top:12px;color:#475b52}
+.decision-note svg {flex:none}
+@media(max-width:700px){
+  .decision-fields {grid-template-columns:1fr}
+  .decision-desk .decision-actions {width:100%}
+  .decision-actions button {flex:auto;min-height:44px}
+  .decision-banner {padding:14px}
+  .decision-row>.decision-team {flex-basis:100%}
+  .decision-desk .offseason-section-head h2 {font-size:23px}
+}

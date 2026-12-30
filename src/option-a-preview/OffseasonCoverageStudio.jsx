@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { doc, runTransaction } from 'firebase/firestore';
 import { Archive, BookOpen, Check, Download, FileText, Headphones, Loader2, Newspaper, Shield, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import { auth, db, productionAppId } from '../firebase.js';
@@ -28,7 +28,8 @@ const saveText=(name,text)=>{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 
-export default function OffseasonCoverageStudio({data,notify,go}){
+export default function OffseasonCoverageStudio({data,notify,go,studioRef,openArticle,openPodcast}){
+  const root=useRef(null);
   const [tab,setTab]=useState(()=>{
     try{
       const requested=window.sessionStorage.getItem('dynastyhq-offseason-open-special');
@@ -66,10 +67,18 @@ export default function OffseasonCoverageStudio({data,notify,go}){
     }
   },[season,ownerUid,editions]);
   const feature=SPECIALS.find(e=>e.type===tab)||SPECIALS[0];
-  const existingPortal=state.playerRecruiting?.transfer?.status==='exploring';
-  const portalReady=portalConfirmed||existingPortal;
+  const existingPortal=data.offseason.decision.state==='exploring';
+  const closed=data.offseason.decision.complete;
+  const portalReady=!closed && (portalConfirmed||existingPortal);
+  const blocked=!!busy || !data.offseason.seasonComplete || (tab==='portal-entry'&&!portalReady);
 
   const selectTab=(type)=>{setTab(type);setError('');setRecoveryMessage('');setJustPublished(null);setShowPublishConfirm(false);setExpanded({article:true,podcast:false});};
+  useImperativeHandle(studioRef,()=>({
+    open(type){
+      if(!busy) selectTab(type);
+      root.current?.scrollIntoView({block:'start'});
+    },
+  }));
   const generate=async()=>{
     if(busy)return;
     setError('');setShowPublishConfirm(false);setJustPublished(null);
@@ -101,7 +110,7 @@ export default function OffseasonCoverageStudio({data,notify,go}){
   };
 
   const publish=async()=>{
-    if(!draft||busy)return;
+    if(!draft||blocked)return;
     setError('');setBusy('publishing');
     try{
       const user=auth.currentUser;
@@ -196,7 +205,7 @@ export default function OffseasonCoverageStudio({data,notify,go}){
       ...p.segments.map(s=>`\n${s.speaker}: ${s.text}`),
     ].join('\n'));
   };
-  return <section className="offseason-studio" aria-label="Offseason coverage studio">
+  return <section ref={root} className="offseason-studio" aria-label="Offseason coverage studio">
     <header className="offseason-studio-header">
       <div><span className="offseason-studio-kicker"><Sparkles size={15}/> DYNASTYHQ MEDIA NETWORK · OFFSEASON STUDIO</span>
         <h2>THE SEASON ENDS. <em>THE STORY DOESN'T.</em></h2>
@@ -209,7 +218,7 @@ export default function OffseasonCoverageStudio({data,notify,go}){
         const Icon=item.icon;
         const isSaved=editions.some(e=>e.type===item.type);
         return <button type="button" role="tab" aria-selected={tab===item.type} key={item.type}
-            onClick={()=>selectTab(item.type)} className={tab===item.type?'active':''}>
+            disabled={!!busy} onClick={()=>selectTab(item.type)} className={tab===item.type?'active':''}>
           <Icon size={20}/><span><small>{item.eyebrow}</small><strong>{item.heading}</strong></span>
           {isSaved?<Check size={16} className="published-icon"/>:null}
         </button>;
@@ -217,17 +226,17 @@ export default function OffseasonCoverageStudio({data,notify,go}){
     </div>
     <div className="offseason-studio-body">
       <div className="offseason-studio-intro">
-        <span>{feature.eyebrow}</span><h3>{feature.heading}</h3><p>{feature.summary}</p>
+        <span>{feature.eyebrow}</span><h3>{feature.heading}</h3><p>{tab==='portal-entry' && closed ? 'Your final decision is saved. You can still read any published announcement below.' : feature.summary}</p>
       </div>
-      {tab==='portal-entry' && <label className="offseason-portal-confirm">
-        <input type="checkbox" checked={portalReady} disabled={existingPortal} onChange={e=>setPortalConfirmed(e.target.checked)}/>
+      {tab==='portal-entry' && !closed && <label className="offseason-portal-confirm">
+        <input type="checkbox" checked={portalReady} disabled={existingPortal||!!busy||!data.offseason.seasonComplete} onChange={e=>setPortalConfirmed(e.target.checked)}/>
         <span><strong>{existingPortal?'TRANSFER PORTAL ALREADY RECORDED':'I HAVE ENTERED THE TRANSFER PORTAL IN COLLEGE FOOTBALL 27'}</strong>
-          <small>Confirm the real in-game event. This announcement must not claim a transfer commitment, offers, or a new school.</small>
+          <small>{existingPortal?'Your board is open. Publishing keeps your schools and leaves the destination undecided.':'Publishing also opens your board. To save entry without publishing, use Career Decision above.'}</small>
         </span>
       </label>}
       <div className="offseason-studio-controls">
         <button type="button" className="offseason-studio-generate" onClick={generate}
-          disabled={!!busy||(tab==='portal-entry'&&!portalReady)}>
+          disabled={blocked}>
           {busy==='generating'?<Loader2 className="spin" size={17}/>:<Sparkles size={17}/>}
           {busy==='generating'?'WRITING SPECIAL EDITION…':draft?'REGENERATE UNSAVED DRAFT':'GENERATE ARTICLE + PODCAST'}
         </button>
@@ -238,8 +247,8 @@ export default function OffseasonCoverageStudio({data,notify,go}){
       {justPublished?.type===tab&&<div className="offseason-published-actions" role="status">
         <strong>SEASON {season} SPECIAL PUBLISHED · Saved to DynastyHQ. Read it directly in Newsroom or Podcast.</strong>
         <div>
-          <button type="button" onClick={()=>go?.('newsroom')}><Newspaper size={16}/> VIEW NEWSROOM ARTICLE</button>
-          <button type="button" onClick={()=>go?.('podcast')}><Headphones size={16}/> VIEW PODCAST EPISODE</button>
+          <button type="button" disabled={!persisted} onClick={()=>openArticle(justPublished.id)}><Newspaper size={16}/> VIEW NEWSROOM ARTICLE</button>
+          <button type="button" disabled={!persisted} onClick={()=>openPodcast('episode',justPublished.id)}><Headphones size={16}/> VIEW PODCAST EPISODE</button>
         </div>
       </div>}
       <div className="offseason-studio-recovery">
@@ -290,17 +299,17 @@ export default function OffseasonCoverageStudio({data,notify,go}){
         </div>
         {draft&&<>
           {!showPublishConfirm?<button className="offseason-studio-publish" type="button"
-            onClick={()=>setShowPublishConfirm(true)} disabled={!!busy}>
+            onClick={()=>setShowPublishConfirm(true)} disabled={blocked}>
             <Archive size={17}/> REVIEW PUBLISH CONFIRMATION
           </button>:<div className="offseason-studio-publish-confirm">
             <Shield size={21}/>
             <div><b>{tab==='portal-entry'?'Publish the portal announcement and record that the portal is open?':'Publish the season retrospective?'}</b>
             <p>{tab==='portal-entry'
-              ? 'This adds an independent article and podcast to Season 4, records portal exploration, and leaves Oregon as your current school. It does not select a destination, advance the year, or edit the Alabama game.'
-              : 'This adds a separate Season 4 article and podcast. The semifinal result, game stats, existing Newsroom editions and audio remain unchanged.'} A recovery checkpoint is written first.</p>
+              ? `This adds an independent article and podcast to Season ${season} and keeps ${data.offseason.school} as your current school. Your transfer board will be open with no destination selected.`
+              : `This saves a separate Season ${season} retrospective. Your weekly coverage and results stay the same.`} A recovery checkpoint is written first.</p>
             <div className="offseason-studio-confirm-actions">
               <button type="button" onClick={()=>setShowPublishConfirm(false)} disabled={!!busy}>CANCEL</button>
-              <button type="button" onClick={publish} disabled={!!busy}>
+              <button type="button" onClick={publish} disabled={blocked}>
                 {busy==='publishing'?<Loader2 className="spin" size={15}/>:<Check size={15}/>}
                 {busy==='publishing'?'SAVING…':'YES · PUBLISH SPECIAL'}
               </button>

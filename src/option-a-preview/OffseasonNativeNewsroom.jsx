@@ -30,13 +30,13 @@ export function OffseasonFrontPage({editions=[],visual={},onRead,onStudio}){
         <div className="journal-photo-credit"><span>SEASON FEATURE</span><small>{lead.school} · Season {lead.season}</small></div>
       </div>
     </section>
-    <section className="newsroom-edition-deck offseason-front-edition-deck" aria-label="Season-ending feature stories">
-      {editions.map(e=><button type="button" key={e.id} className="edition-story-card offseason-front-story" onClick={()=>onRead(e)}>
+    {editions.some(edition=>edition.id!==lead.id)&&<section className="newsroom-edition-deck offseason-front-edition-deck" aria-label="More season-ending feature stories">
+      {editions.filter(edition=>edition.id!==lead.id).map(e=><button type="button" key={e.id} className="edition-story-card offseason-front-story" onClick={()=>onRead(e)}>
         <span>{e.type==='portal-entry'?'BREAKING NEWS · TRANSFER PORTAL':'SEASON IN REVIEW'}</span>
         <strong>{e.article.headline}</strong><small>{e.article.dek}</small>
         <em>Read the full {e.type==='portal-entry'?'announcement':'retrospective'} <ChevronRight/></em>
       </button>)}
-    </section>
+    </section>}
   </>;
 }
 
